@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NECRO: Darkest Edition</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💀</text></svg>">
+    
+    <!-- PixiJS (Engine Gráfica) -->
+    <script src="https://pixijs.download/v7.x/pixi.min.js"></script>
+
+    <!-- Fontes (Cinzel & Cormorant) -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
+    
+    <!-- CSS do Launcher -->
+    <link rel="stylesheet" href="css/style_launcher.css">
+</head>
+<body>
+
+    <!-- =========================================
+         1. MENU PRINCIPAL
+         ========================================= -->
+    <div id="screen-menu" class="ui-layer active">
+        <div class="left-panel">
+            <!-- Espaço reservado para o Título/Logo gerado pelo PixiJS -->
+            <div class="menu-spacer"></div>
+
+            <div class="menu-options">
+                <!-- Botão Continuar (Só aparece se houver save) -->
+                <button id="btn-continue" class="btn-gothic btn-continue">RETORNAR AO VAZIO</button>
+                
+                <button id="btn-new" class="btn-gothic">NOVO DOMÍNIO</button>
+                <button id="btn-settings" class="btn-gothic">PREFERÊNCIAS</button>
+                <button id="btn-exit" class="btn-gothic" onclick="window.close();">ABANDONAR</button>
+            </div>
+            
+            <div class="version-tag">
+                BUILD v.0.30 BETA
+            </div>
+        </div>
+
+    <!-- =========================================
+         1.2 cronicas e atualizacoes 
+         ========================================= -->
+
+
+ <div class="right-panel">
+    
+            <div class="panel-header-text">
+                <span>CRÔNICAS</span>
+            </div>
+            
+            <!-- Lista de Atualizações -->
+<div class="patch-container">
+<!-- Destaque: A Nova Era -->
+<div class="patch-entry highlight">
+    <div class="patch-date">PATCH v.8.0</div>
+    <div class="patch-head text-gold">A Saga de Nyxara</div>
+    <div class="patch-body">
+        <strong>MISSÕES DINÂMICAS:</strong> O Vazio não é mais linear. Aceite Side Quests, gerencie contratos de forja e enfrente a Tecelã em paralelo à construção do seu império.<br>
+        <strong>SISTEMA DE RPG:</strong> Inimigos agora dropam loot real. Encontre espadas enferrujadas, anéis de poder e o raro <em>Olho de Nyxara</em>.<br>
+        <strong>PORTAL DAS FENDAS:</strong> Envie expedições ociosas (Idle) para saquear recursos enquanto você luta.<br>
+        <strong>INTERFACE UNIFICADA:</strong> Novo Grimório de Quests e notificações visuais de progresso.
+    </div>
+</div>
+
+<!-- Estado Atual -->
+<div class="patch-entry">
+    <div class="patch-date">CRÔNICA ATUAL</div>
+    <div class="patch-head">O Despertar da Forja</div>
+    <div class="patch-body">
+        A metalurgia vil foi descoberta. O Lorde Pálido agora pode equipar itens encontrados nos cadáveres dos invasores. <br><br>
+        <em>Progresso:</em> A Árvore Mãe treme. Os Sinos de Ossos foram revelados no mapa. A batalha final do Ato I se aproxima.
+    </div>
+</div>
+
+<!-- Legado Recente -->
+<div class="patch-entry legacy">
+    <div class="patch-date">VERSÃO ANTERIOR v.6.0</div>
+    <div class="patch-head">A Vontade do Lorde</div>
+    <div class="patch-body">
+        - Ritual de Nomeação da Brigada.<br>
+        - Sistema de Sede de Almas (Fluxo vs Fardo).<br>
+        - Árvores de Talento (Mantos: General, Tirano, Feiticeiro).
+    </div>
+</div>
+
+<!-- Roadmap -->
+<div class="patch-entry legacy">
+    <div class="patch-date">FUTURO PRÓXIMO</div>
+    <div class="patch-head">O Pântano da Peste</div>
+    <div class="patch-body">
+        - <strong>Bioma II:</strong> O Caldeirão de Peste e a Lei da Adaptação.<br>
+        - <strong>Mutações:</strong> Transforme seus Golems com partes de monstros.<br>
+        - <strong>Boss:</strong> O Alquimista Afogado.
+    </div>
+</div>
+
+    <!-- LEGADO -->
+    <div class="patch-entry legacy">
+        <div class="patch-date">PATCH v.0.30</div>
+        <div class="patch-head">Comando da Legião</div>
+        <div class="patch-body">
+            - Precisão Isométrica 2:1 (InputHelper).<br>
+            - Controle de Bando (RTS Box Selection).<br>
+            - Navegação A* otimizada para estruturas grandes.
+        </div>
+    </div>
+</div>
+        </div>
+    </div>
+
+
+
+    
+
+    <!-- =========================================
+         2. SELEÇÃO DE MAPA
+         ========================================= -->
+    <div id="screen-map" class="ui-layer hidden">
+        <h2 class="section-title">ESCOLHA SEU TERRENO</h2>
+        
+        <div class="map-container">
+            <!-- Floresta -->
+            <div class="map-card" id="map-forest">
+                <div class="map-visual visual-forest"></div>
+                <div class="map-info">
+                    <h3>FLORESTA NEGRA</h3>
+                    <p>Recursos vivos e abundantes.<br><small>Dificuldade: Normal</small></p>
+                </div>
+            </div>
+            
+            <!-- Pântano -->
+            <div class="map-card" id="map-swamp">
+                <div class="map-visual visual-swamp"></div>
+                <div class="map-info">
+                    <h3 class="text-blood">PÂNTANO</h3>
+                    <p>Terreno difícil. Doenças.<br><small>Dificuldade: Difícil</small></p>
+                </div>
+            </div>
+            
+            <!-- Terras Mortas -->
+            <div class="map-card" id="map-wasteland">
+                <div class="map-visual visual-wasteland"></div>
+                <div class="map-info">
+                    <h3 class="text-dim">TERRAS MORTAS</h3>
+                    <p>Ruínas antigas e ossos.<br><small>Dificuldade: Pesadelo</small></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-actions">
+            <button id="btn-back-map" class="btn-gothic btn-small">VOLTAR</button>
+        </div>
+    </div>
+
+    <!-- =========================================
+         3. LOADING
+         ========================================= -->
+    <div id="screen-loading" class="ui-layer hidden">
+        <div id="loading-text">...</div>
+        
+        <div class="loader-container">
+            <div id="loading-bar-fill"></div>
+        </div>
+        
+        <small class="loading-hint">
+            GERANDO MUNDO PROCEDURAL...
+        </small>
+    </div>
+
+    <!-- =========================================
+         4. MODAL CONFIGURAÇÕES
+         ========================================= -->
+    <div id="modal-settings" class="modal-overlay">
+        <div class="settings-box">
+            <h2 class="settings-title">SISTEMA</h2>
+            
+            <!-- Áudio -->
+            <div class="setting-group">
+                <span class="procedural-text">ℹ️ ÁUDIO PROCEDURAL</span>
+                <div class="slider-row">
+                    <label>Volume Mestre</label>
+                    <input type="range" id="inp-vol" min="0" max="1" step="0.1" value="0.5">
+                </div>
+
+                <div class="checkbox-row">
+                    <label>
+                        <input type="checkbox" id="inp-music-toggle" checked>
+                        <span>Música</span>
+                    </label>
+                    <label>
+                        <input type="checkbox" id="inp-sfx-toggle" checked>
+                        <span>Efeitos</span>
+                    </label>
+                </div>
+            </div>
+
+            <hr class="separator">
+
+            <!-- Gameplay / Debug -->
+            <div class="setting-group">
+                <label class="highlight-label">
+                    <input type="checkbox" id="inp-debug-enabled">
+                    <span>HABILITAR MODO DEBUG (F9)</span>
+                </label>
+                <div class="warning-text">Visualizar hitboxes, recursos e pathfinding.</div>
+            </div>
+
+            <div class="setting-group compact-list">
+                <label>
+                    <input type="checkbox" id="inp-hitbox">
+                    <span>Mostrar Hitboxes</span>
+                </label>
+                <label>
+                    <input type="checkbox" id="inp-fog" checked>
+                    <span>Névoa de Guerra (Fog)</span>
+                </label>
+                <label>
+                    <input type="checkbox" id="inp-enemies-toggle" checked>
+                    <span>Habilitar Inimigos</span>
+                </label>
+            </div>
+
+            <!-- Área de Perigo -->
+            <div class="setting-group danger-zone">
+                <button id="btn-delete-save" class="btn-gothic btn-danger">APAGAR SAVE</button>
+                
+                <!-- Link para Console Admin Externo -->
+                <button onclick="window.location.href='console.html'" class="btn-gothic btn-admin">
+                    🛠️ ADMIN CONSOLE
+                </button>
+            </div>
+
+            <div class="modal-footer">
+                <button id="btn-close-settings" class="btn-gothic">SALVAR & FECHAR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================
+         SCRIPTS (ORDEM CRÍTICA)
+         ========================================= -->
+    <script src="src/core/Config.js"></script>
+    <script src="src/utils/MathUtils.js"></script>
+    <script src="src/systems/SFXLibrary.js"></script>
+    <script src="src/utils/Soundtrack.js"></script>
+    
+    <!-- Lógica Principal do Launcher -->
+    <script src="src/utils/launcher.js"></script>
+</body>
+</html>

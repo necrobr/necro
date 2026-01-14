@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>NECRO: Admin Console</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { background: #050505; color: #00ff00; font-family: 'Roboto Mono', monospace; margin: 0; padding: 20px; display: flex; height: 95vh; gap: 20px; }
+        
+        .panel { background: #0a0a0a; border: 1px solid #333; padding: 15px; display: flex; flex-direction: column; }
+        .left { width: 30%; overflow-y: auto; border-right: 2px solid #004400; }
+        .right { width: 70%; display: flex; flex-direction: column; }
+
+        h1, h2 { margin-top: 0; color: #00ff00; text-transform: uppercase; border-bottom: 1px dashed #004400; padding-bottom: 10px; }
+        
+        .stat-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dotted #222; font-size: 0.9rem; }
+        .stat-val { color: #fff; font-weight: bold; }
+        .stat-warn { color: #ff5555; }
+
+        textarea { width: 100%; flex: 1; background: #080808; border: 1px solid #333; color: #aaa; font-family: monospace; padding: 10px; resize: none; outline: none; }
+        textarea:focus { border-color: #00ff00; color: #fff; }
+
+        .btn-group { display: flex; gap: 10px; margin-top: 15px; }
+        button { background: #002200; border: 1px solid #00ff00; color: #00ff00; padding: 10px 20px; cursor: pointer; font-family: monospace; font-weight: bold; flex: 1; transition: 0.2s; }
+        button:hover { background: #00ff00; color: #000; }
+        button.danger { border-color: #ff0000; color: #ff0000; background: #220000; }
+        button.danger:hover { background: #ff0000; color: #fff; }
+
+        .json-key { color: #569cd6; }
+        .json-string { color: #ce9178; }
+        .json-number { color: #b5cea8; }
+    </style>
+</head>
+<body>
+
+    <!-- LADO ESQUERDO: ANÁLISE -->
+    <div class="panel left">
+        <h2>📊 Diagnóstico do Save</h2>
+        <div id="stats-container">Carregando...</div>
+        
+        <br>
+        <h2>🛠️ Higienização</h2>
+        <div id="sanity-container"></div>
+    </div>
+
+    <!-- LADO DIREITO: EDITOR RAW -->
+    <div class="panel right">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h1>💾 RAW SAVE DATA EDITOR</h1>
+            <button onclick="window.location.href='index.html'" style="width:auto; padding:5px 15px;">VOLTAR AO MENU</button>
+        </div>
+        
+        <textarea id="save-editor" spellcheck="false"></textarea>
+        
+        <div class="btn-group">
+            <button onclick="APP.load()">🔄 RECARREGAR DO DISCO</button>
+            <button onclick="APP.save()">💾 SALVAR & INJETAR</button>
+            <button class="danger" onclick="APP.wipe()">🗑️ WIPE TOTAL (RESET)</button>
+        </div>
+    </div>
+
+    <script>
+        const APP = {
+            data: null,
+
+            init() {
+                this.load();
+            },
+
+            load() {
+                const raw = localStorage.getItem('necrocity_save');
+                if (!raw) {
+                    document.getElementById('save-editor').value = "// NENHUM SAVE ENCONTRADO NO LOCALSTORAGE";
+                    this.renderStats(null);
+                    return;
+                }
+                
+                try {
+                    this.data = JSON.parse(raw);
+                    // Formata bonito no textarea
+                    document.getElementById('save-editor').value = JSON.stringify(this.data, null, 4);
+                    this.renderStats(this.data);
+                    this.checkSanity(this.data);
+                } catch (e) {
+                    document.getElementById('save-editor').value = "ERRO: SAVE CORROMPIDO\n" + e.message;
+                }
+            },
+
+            save() {
+                const content = document.getElementById('save-editor').value;
+                try {
+                    const parsed = JSON.parse(content);
+                    // Pequena validação
+                    if(!parsed.resources || !parsed.entities) throw new Error("Estrutura JSON inválida para Necro City.");
+                    
+                    parsed.timestamp = Date.now(); // Atualiza tempo
+                    localStorage.setItem('necrocity_save', JSON.stringify(parsed));
+                    
+                    alert("DADOS INJETADOS COM SUCESSO!\nVocê pode iniciar o jogo agora.");
+                } catch (e) {
+                    alert("ERRO DE SINTAXE JSON:\n" + e.message);
+                }
+            },
+
+            wipe() {
+                if(confirm("TEM CERTEZA? ISSO APAGA TUDO.")) {
+                    localStorage.removeItem('necrocity_save');
+                    localStorage.removeItem('necro_campaign_step');
+                    location.reload();
+                }
+            },
+
+            renderStats(d) {
+                const c = document.getElementById('stats-container');
+                if(!d) { c.innerHTML = "Sem dados."; return; }
+
+                let html = "";
+                const row = (k, v, warn=false) => `<div class="stat-row"><span style="color:#888">${k}</span><span class="stat-val ${warn?'stat-warn':''}">${v}</span></div>`;
+
+                html += row("Versão Save", d.version || "???");
+                html += row("Dias Jogados", d.stats?.days || 0);
+                html += row("Nexus Level", d.nexusLevel || 1);
+                html += row("Almas", Math.floor(d.resources?.souls || 0));
+                html += row("População", `${d.resources?.pop || 0} / ${d.resources?.maxPop || 0}`);
+                
+                const entCount = (d.entities || []).length;
+                const enemyCount = (d.enemies || []).length;
+                html += row("Entidades Ativas", entCount);
+                html += row("Inimigos Vivos", enemyCount, enemyCount > 50); // Aviso se muitos inimigos
+
+                c.innerHTML = html;
+            },
+
+            checkSanity(d) {
+                const c = document.getElementById('sanity-container');
+                let logs = [];
+
+                // Verifica Entidades Quebradas
+                let brokenEnts = 0;
+                if(d.entities) {
+                    d.entities.forEach(e => {
+                        if(isNaN(e.x) || isNaN(e.y)) brokenEnts++;
+                    });
+                }
+                if(brokenEnts > 0) logs.push(`<span class="stat-warn">⚠ ${brokenEnts} Entidades com coordenadas NaN.</span>`);
+                else logs.push(`<span style="color:#0f0">✓ Coordenadas de Entidades OK.</span>`);
+
+                // Verifica Mapa
+                if(!d.map || d.map.length === 0) logs.push(`<span class="stat-warn">⚠ Mapa vazio ou não gerado.</span>`);
+                else logs.push(`<span style="color:#0f0">✓ Dados de Mapa (${d.map.length}x${d.map.length}) OK.</span>`);
+
+                // Verifica Player
+                if(!d.player) logs.push(`<span class="stat-warn">⚠ Jogador não encontrado no save.</span>`);
+                else logs.push(`<span style="color:#0f0">✓ Player Data OK (HP: ${d.player.hp}).</span>`);
+
+                c.innerHTML = logs.join('<br>');
+            }
+        };
+
+        APP.init();
+    </script>
+</body>
+</html>

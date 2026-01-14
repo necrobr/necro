@@ -1,0 +1,494 @@
+/* assets/css/panels.css */
+
+:root {
+    --os-bg: #0b0b0d;         /* Fundo quase preto */
+    --os-panel-bg: rgba(10, 10, 12, 0.98);
+    --os-border: #c5a059;     /* Ouro Pálido */
+    --os-border-dim: #5c4d30; /* Ouro Escuro */
+    --os-text: #e0e0e0;
+    --os-text-mute: #888;
+    --os-accent: #ffd700;     /* Dourado Brilhante */
+    --os-danger: #ff4444;
+    --os-success: #4caf50;
+}
+
+/* --- CONTAINER MESTRE (Overseer) --- */
+#overseer-panel {
+    position: fixed; 
+    left: 0; 
+    top: 80px; 
+    bottom: 40px; 
+    width: 450px;
+    background: var(--os-panel-bg);
+    border-right: 2px solid var(--os-border);
+    box-shadow: 10px 0 60px #000;
+    display: flex; 
+    flex-direction: column; 
+    transform: translateX(-110%);
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    z-index: 2500; 
+    font-family: 'Cinzel', serif;
+    backdrop-filter: blur(10px);
+}
+
+/* --- HEADER --- */
+.os-header {
+    height: 70px; 
+    flex-shrink: 0;
+    background: linear-gradient(to bottom, #151515, #050505);
+    border-bottom: 1px solid var(--os-border-dim);
+    display: flex; 
+    align-items: center; 
+    justify-content: space-between;
+    padding: 0 25px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+    z-index: 5;
+}
+
+.os-title { 
+    color: var(--os-border); 
+    font-size: 1.4rem; 
+    letter-spacing: 4px; 
+    font-weight: bold; 
+    text-shadow: 0 0 10px rgba(197, 160, 89, 0.3);
+}
+
+/* --- NAVEGAÇÃO (TABS) --- */
+.os-tabs { 
+    display: flex; 
+    background: #000; 
+    flex-shrink: 0; 
+    border-bottom: 1px solid #222;
+}
+
+.os-tab {
+    flex: 1; 
+    padding: 18px; 
+    border: none; 
+    background: transparent;
+    color: #555; 
+    cursor: pointer; 
+    transition: all 0.3s;
+    border-bottom: 3px solid transparent; 
+    letter-spacing: 2px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+}
+
+.os-tab:hover { 
+    background: #111; 
+    color: #aaa; 
+}
+
+.os-tab.active {
+    color: var(--os-border); 
+    border-bottom-color: var(--os-border);
+    background: linear-gradient(to top, #1a1a1a, transparent); 
+    font-weight: bold;
+    text-shadow: 0 0 8px rgba(197, 160, 89, 0.4);
+}
+
+/* --- CORPO (SCROLL AREA) --- */
+#os-scroll-area {
+    flex: 1; 
+    overflow-y: auto; 
+    padding: 20px;
+    scrollbar-width: thin; 
+    scrollbar-color: var(--os-border-dim) #000;
+    background: radial-gradient(circle at center, #121212 0%, #080808 100%);
+}
+
+/* MENSAGEM DE VAZIO */
+.empty-state-msg {
+    display: flex;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    color: #666;
+    font-style: italic;
+    letter-spacing: 1px;
+    text-align: center;
+    border: 1px dashed #333;
+    border-radius: 4px;
+    background: rgba(0,0,0,0.3);
+    padding: 20px;
+}
+
+/* --- RODAPÉ FIXO --- */
+#os-footer {
+    height: 90px; 
+    flex-shrink: 0;
+    background: #0a0a0a; 
+    border-top: 1px solid var(--os-border-dim);
+    padding: 0 25px; 
+    display: flex; 
+    align-items: center; 
+    justify-content: space-between;
+    box-shadow: 0 -10px 40px rgba(0,0,0,0.9);
+    z-index: 10;
+    position: relative;
+}
+
+#os-footer::before {
+    content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--os-border), transparent);
+    opacity: 0.5;
+}
+
+/* --- CARDS E LISTAS --- */
+.os-card {
+    display: grid; 
+    grid-template-columns: 50px 1fr auto; 
+    gap: 15px;
+    align-items: center;
+    background: linear-gradient(90deg, #181818 0%, #101010 100%);
+    border: 1px solid #333; 
+    margin-bottom: 10px; 
+    padding: 12px;
+    border-radius: 2px; 
+    position: relative; 
+    transition: all 0.2s ease;
+}
+
+.os-card:hover { 
+    border-color: #666; 
+    background: #1e1e1e;
+
+}
+
+.os-card.selected {
+    border-color: var(--os-border);
+    background: linear-gradient(90deg, rgba(197,160,89,0.15), transparent);
+    box-shadow: inset 0 0 20px rgba(197, 160, 89, 0.05);
+}
+
+.os-avatar {
+    width: 50px; height: 50px; 
+    background: #000; 
+    border: 1px solid #444;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; 
+    position: relative;
+    box-shadow: inset 0 0 10px #000;
+}
+
+.os-avatar img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+
+/* BADGES */
+.badge-veteran {
+    position: absolute; top: -8px; left: -8px;
+    width: 24px; height: 24px; 
+    background: #ffd700; color: #000;
+    border: 2px solid #fff; 
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; 
+    z-index: 5; 
+    box-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+    cursor: help;
+}
+
+/* --- DUNGEONS --- */
+.rift-card {
+    background: #111; border: 1px solid #333; padding: 15px;
+    margin-bottom: 15px; position: relative; overflow: hidden;
+}
+.rift-card.disabled { opacity: 0.5; filter: grayscale(0.8); pointer-events: none; }
+.rift-header { display: flex; justify-content: space-between; margin-bottom: 5px; }
+
+/* --- BOTÕES GÓTICOS --- */
+.btn-gothic {
+    background: rgba(0,0,0,0.5); 
+    border: 1px solid var(--os-border);
+    color: var(--os-border); 
+    font-family: 'Cinzel', serif; 
+    font-weight: bold;
+    padding: 12px 24px;
+    cursor: pointer; 
+    text-transform: uppercase; 
+    transition: 0.3s;
+    font-size: 0.85rem; 
+    letter-spacing: 2px;
+    min-width: 140px;
+    text-align: center;
+}
+
+.btn-gothic:hover:not(:disabled) { 
+    background: var(--os-border); 
+    color: #000; 
+    box-shadow: 0 0 25px rgba(197, 160, 89, 0.4); 
+}
+
+.btn-gothic:disabled { 
+    border-color: #333; 
+    color: #444; 
+    background: #080808;
+    cursor: not-allowed; 
+    box-shadow: none;
+}
+
+.btn-claim { 
+    background: #1b5e20; 
+    border-color: #4caf50; 
+    color: #fff; 
+    animation: pulse-green 2s infinite;
+}
+.btn-claim:hover { background: #4caf50; box-shadow: 0 0 20px #4caf50; }
+
+@keyframes pulse-green {
+    0% { box-shadow: 0 0 0 #1b5e20; }
+    50% { box-shadow: 0 0 15px #4caf50; }
+    100% { box-shadow: 0 0 0 #1b5e20; }
+}
+
+/* Labels e Textos */
+.footer-label { font-size: 0.7rem; color: #666; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+.footer-value { font-size: 1.2rem; color: #fff; font-weight: bold; }
+.footer-value span { font-size: 0.9rem; color: var(--os-accent); }
+
+.status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+.st-active { color: #4caf50; }
+.st-idle { color: #ff9800; }
+.dot-green { background: #4caf50; box-shadow: 0 0 5px #4caf50; }
+.dot-red { background: #f44336; }
+.dot-yellow { background: #ff9800; }
+
+
+
+/* --- ESTILO DAS FENDAS (O Retorno do Vermelho) --- */
+.rift-card {
+    /* Fundo degradê escuro avermelhado */
+    background: linear-gradient(135deg, #1a0505 0%, #080000 100%);
+    border: 1px solid #5d1818; /* Borda Vermelho Sangue */
+    padding: 15px;
+    margin-bottom: 15px; 
+    position: relative; 
+    overflow: hidden;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+}
+
+.rift-card:hover {
+    border-color: #ff3333;
+    /* O Brilho Vermelho que você gosta */
+    box-shadow: 0 0 20px rgba(255, 50, 50, 0.15), inset 0 0 30px rgba(100, 0, 0, 0.2);
+    transform: translateY(-2px);
+}
+
+/* Títulos dentro do card */
+.rift-header h3 {
+    color: #ffcccc; /* Branco rosado */
+    text-shadow: 0 0 5px #ff0000;
+    font-size: 1rem;
+    letter-spacing: 1px;
+}
+
+/* --- CHECKBOX DE ESPADAS CRUZADAS (CUSTOM) --- */
+/* Esconde o checkbox padrão feio */
+.squad-checkbox {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 24px;
+    height: 24px;
+    border: 2px solid #444;
+    border-radius: 4px;
+    background: #000;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.squad-checkbox:hover {
+    border-color: #888;
+    background: #111;
+}
+
+/* Quando selecionado (Checked) */
+.squad-checkbox:checked {
+    border-color: var(--os-accent); /* Dourado */
+    background: #1a1500;
+    box-shadow: 0 0 10px var(--os-accent);
+}
+
+/* O Ícone de Espadas Cruzadas */
+.squad-checkbox:checked::after {
+    content: '⚔️'; /* Unicode de Espadas */
+    font-size: 16px;
+    line-height: 1;
+    animation: icon-pop 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+
+
+/* --- PLACEHOLDER DE ESTRUTURA (Quando não tem imagem) --- */
+.struct-placeholder {
+    width: 100%; height: 100%;
+    background: repeating-linear-gradient(
+        45deg,
+        #111,
+        #111 10px,
+        #222 10px,
+        #222 20px
+    );
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #444;
+    font-size: 1.5rem;
+    border: 1px solid #333;
+}
+/* --- CARDS DA LISTA (Efeito de Afundar Sem Tremer) --- */
+.os-card {
+    display: grid; 
+    grid-template-columns: 50px 1fr auto; 
+    gap: 15px;
+    align-items: center;
+    background: linear-gradient(90deg, #181818 0%, #101010 100%);
+    border: 1px solid #333; 
+    margin-bottom: 10px; 
+    padding: 12px;
+    border-radius: 4px; /* Levemente arredondado */
+    position: relative; 
+    user-select: none; /* Evita selecionar texto ao clicar */
+}
+
+/* O Efeito "Afundar" (Press) */
+.os-card:hover { 
+    border-color: #555; 
+    background: #1e1e1e;
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+}
+
+.os-card.selected {
+    border-color: var(--os-border);
+    background: linear-gradient(90deg, rgba(197,160,89,0.15), transparent);
+    box-shadow: inset 0 0 20px rgba(197, 160, 89, 0.05);
+    transform: scale(1.0); /* Mantém tamanho se selecionado */
+}
+
+/* --- CHECKBOX COM ESPADAS (Redondo) --- */
+.squad-checkbox {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 28px; /* Um pouco maior */
+    height: 28px;
+    border: 2px solid #444;
+    border-radius: 50%; /* OVALADO / REDONDO */
+    background: #000;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: 0.2s;
+    box-shadow: inset 0 0 5px #000;
+}
+
+.squad-checkbox:hover {
+    border-color: #888;
+    transform: scale(1.1);
+}
+
+.squad-checkbox:checked {
+    border-color: var(--os-accent);
+    background: #1a1500;
+    box-shadow: 0 0 10px var(--os-accent);
+}
+
+.squad-checkbox:checked::after {
+    content: '⚔️';
+    font-size: 14px;
+    line-height: 1;
+    animation: icon-pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* --- INPUT DE RENOMEAR (Estilo Dark) --- */
+.os-name-input {
+    background: #000;
+    border: 1px solid var(--os-border);
+    color: var(--os-border);
+    font-family: 'Cinzel', serif;
+    font-size: 0.9rem;
+    padding: 2px 5px;
+    width: 100%;
+}
+
+
+
+/* estilo do bastilhas */
+.st-damaged { color: #f44336; font-weight: bold; } /* Vermelho */
+.st-active { color: #4caf50; } /* Verde */
+.st-quest { color: #00e5ff; text-shadow: 0 0 5px #00e5ff44; } /* Ciano Brilhante */
+.st-vendor { color: #c5a059; } /* Dourado */
+.st-idle { color: #888; } /* Cinza */
+
+
+
+/* visor de zoom 
+*/
+#zoom-controls {
+    position: fixed;
+    right: 25px;
+    bottom: 200px; /* Acima dos outros botões de comando */
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 5000;
+}
+
+.zoom-btn {
+    width: 40px;
+    height: 40px;
+    background: rgba(10, 10, 15, 0.9);
+    border: 1px solid #c5a059;
+    color: #c5a059;
+    font-family: 'Cinzel', serif;
+    font-size: 1.5rem;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: 0.2s;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+}
+
+.zoom-btn:hover {
+    background: #c5a059;
+    color: #000;
+}
+
+#zoom-display {
+    color: #888;
+    font-size: 0.6rem;
+    text-align: center;
+    font-family: monospace;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* visor de essencia badge do veterno 
+
+/* --- BADGE NO INSPECTOR --- */
+.inspect-veteran-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #ffd700, #b8860b);
+    color: #000;
+    font-size: 0.8rem;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 8px;
+    border: 1px solid #fff;
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.4);
+    animation: pulse-gold 2s infinite;
+    cursor: help;
+}
+
+@keyframes pulse-gold {
+    0% { box-shadow: 0 0 5px rgba(255, 215, 0, 0.4); }
+    50% { box-shadow: 0 0 15px rgba(255, 215, 0, 0.8); }
+    100% { box-shadow: 0 0 5px rgba(255, 215, 0, 0.4); }
+}

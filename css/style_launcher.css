@@ -1,0 +1,470 @@
+/* style_launcher.css - NECRO: DARKEST EDITION */
+/* codigo desenvolvido por marcus @artofblackplague 
+artes e conceito ... 
+por favor considere ajudar 
+/* Version: 15.1 (Compact UI / High Density) */
+
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&display=swap');
+
+:root {
+    /* Paleta Cromática */
+    --c-void: #050505;
+    --c-panel-bg: rgba(10, 8, 8, 0.96);
+    
+    --c-gold: #c5a059;
+    --c-gold-dim: #6b532a;
+    --c-gold-glow: rgba(197, 160, 89, 0.25);
+    
+    --c-blood: #8a0b0b;
+    --c-spectral: #4db6ac;
+    
+    --c-text: #dcdcdc;
+    --c-text-dim: #777;
+
+    /* Tipografia */
+    --font-title: 'Cinzel', serif;
+    --font-body: 'Cormorant Garamond', serif;
+
+    /* Escala (Compact Mode) */
+    --s-border-radius: 2px;
+}
+
+/* =========================================
+   BASE & RESET
+   ========================================= */
+body {
+    margin: 0;
+    overflow: hidden;
+    background-color: var(--c-void);
+    font-family: var(--font-body);
+    color: var(--c-text);
+    user-select: none;
+    font-size: 14px; /* Base reduzida */
+    line-height: 1.4;
+}
+
+/* Canvas do PixiJS (Fundo) */
+canvas {
+    display: block;
+    position: fixed;
+    top: 0; left: 0;
+    z-index: -1;
+}
+
+/* Scrollbar Customizada */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #000; }
+::-webkit-scrollbar-thumb { background: #333; border: 1px solid #444; }
+::-webkit-scrollbar-thumb:hover { background: var(--c-gold-dim); }
+
+/* =========================================
+   GERENCIAMENTO DE TELAS (LAYERS)
+   ========================================= */
+.ui-layer {
+    position: absolute; inset: 0;
+    display: none; 
+    opacity: 0;
+    transition: opacity 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    z-index: 10;
+    padding: 30px; /* Padding reduzido */
+}
+
+.ui-layer.active {
+    display: flex;
+    opacity: 1;
+}
+
+.ui-layer.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* =========================================
+   1. MENU PRINCIPAL
+   ========================================= */
+#screen-menu {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* Painel Esquerdo */
+.left-panel {
+    display: flex; flex-direction: column; justify-content: center;
+    padding-left: 60px;
+    width: 35%;
+}
+
+.menu-spacer {
+    height: 200px; /* Reduzido para encaixar melhor o título */
+}
+
+.menu-options {
+    margin-top: 40px;
+    display: flex; flex-direction: column; gap: 10px; /* Gap menor */
+    width: 280px; /* Largura mais compacta */
+}
+
+.version-tag {
+    margin-top: 30px;
+    color: #333;
+    font-family: monospace;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    padding-left: 10px;
+}
+
+/* Painel Direito (Patch Notes) */
+.right-panel {
+    width: 300px; /* Mais estreito */
+    height: 50vh;
+    margin-right: 40px;
+    background: var(--c-panel-bg);
+    border: 1px solid var(--c-gold-dim);
+    box-shadow: 0 0 30px rgba(0,0,0,0.8);
+    display: flex; flex-direction: column;
+}
+
+.panel-header-text {
+    padding: 10px;
+    text-align: center;
+    border-bottom: 1px solid #222;
+    background: linear-gradient(to right, transparent, rgba(197,160,89,0.05), transparent);
+}
+
+.panel-header-text span {
+    color: var(--c-gold);
+    font-family: var(--font-title);
+    letter-spacing: 3px;
+    font-size: 0.9rem;
+    font-weight: bold;
+}
+
+.patch-container {
+    padding: 15px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.patch-entry {
+    border-bottom: 1px solid #222;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+}
+.patch-entry:last-child { border-bottom: none; }
+
+.patch-date { color: var(--c-gold-dim); font-size: 0.65rem; letter-spacing: 1px; text-transform: uppercase; }
+.patch-head { color: #fff; font-family: var(--font-title); font-size: 0.95rem; margin: 3px 0; font-weight: 700; }
+.patch-body { color: var(--c-text-dim); font-size: 0.85rem; line-height: 1.3; }
+
+/* =========================================
+   COMPONENTES UI (BOTÕES)
+   ========================================= */
+.btn-gothic {
+    background: linear-gradient(90deg, transparent 0%, rgba(20,20,20,0.9) 100%);
+    border: 1px solid #333;
+    border-left: 2px solid var(--c-gold-dim);
+    padding: 10px 15px; /* Padding compacto */
+    text-align: left;
+    
+    font-family: var(--font-title);
+    font-size: 1rem; /* Fonte menor */
+    color: var(--c-text-dim);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-gothic:hover {
+    color: #fff;
+    border-color: var(--c-gold);
+    border-left-width: 4px;
+    padding-left: 20px; /* Slide sutil */
+    background: linear-gradient(90deg, transparent 0%, rgba(197, 160, 89, 0.1) 100%);
+    text-shadow: 0 0 5px var(--c-gold-glow);
+}
+
+.btn-gothic:active {
+    transform: translateX(2px);
+}
+
+.btn-continue {
+    border-left-color: var(--c-spectral) !important;
+    color: #bbb;
+    margin-bottom: 10px;
+    display: none; /* Controlado via JS */
+}
+.btn-continue:hover { border-color: var(--c-spectral) !important; color: #fff; text-shadow: 0 0 5px var(--c-spectral); }
+
+/* Botões Pequenos (Footer) */
+.btn-small {
+    width: auto;
+    display: inline-block;
+    padding: 8px 30px;
+    font-size: 0.9rem;
+    text-align: center;
+    border: 1px solid var(--c-gold-dim);
+}
+
+.btn-admin {
+    font-size: 0.8rem;
+    padding: 8px;
+    border-style: dashed;
+    opacity: 0.7;
+}
+.btn-admin:hover { opacity: 1; }
+
+/* =========================================
+   2. SELEÇÃO DE MAPA
+   ========================================= */
+#screen-map {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.section-title {
+    font-family: var(--font-title);
+    font-size: 2rem;
+    color: #fff;
+    text-shadow: 0 0 20px rgba(0,0,0,0.8);
+    letter-spacing: 6px;
+    margin-bottom: 30px;
+    text-align: center;
+    opacity: 0.9;
+}
+
+.map-container {
+    display: flex; gap: 30px;
+    margin-bottom: 40px;
+}
+
+.map-card {
+    width: 220px; height: 320px; /* Cards menores */
+    background: #0a0a0a;
+    border: 1px solid #333;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex; flex-direction: column;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+}
+
+.map-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--c-gold);
+    box-shadow: 0 0 25px var(--c-gold-glow);
+}
+
+.map-visual {
+    height: 60%;
+    width: 100%;
+    background-size: cover;
+    background-position: center;
+    filter: grayscale(0.9) brightness(0.6);
+    transition: 0.4s;
+    border-bottom: 1px solid #222;
+}
+
+.visual-forest { background: radial-gradient(circle at center, #1a251a, #000); }
+.visual-swamp { background: radial-gradient(circle at center, #251a1a, #000); }
+.visual-wasteland { background: radial-gradient(circle at center, #1a1a1a, #000); }
+
+.map-card:hover .map-visual { filter: grayscale(0) brightness(1.1); }
+
+.map-info { padding: 15px; text-align: center; }
+.map-info h3 {
+    font-family: var(--font-title);
+    color: var(--c-gold);
+    margin: 0 0 5px 0;
+    font-size: 1rem;
+}
+.map-info p {
+    color: #777; font-size: 0.8rem; margin: 0;
+}
+.map-info small { display: block; margin-top: 5px; color: #555; text-transform: uppercase; font-size: 0.65rem; letter-spacing: 1px; }
+
+/* Utilitários de Texto */
+.text-blood { color: var(--c-blood) !important; }
+.text-dim { color: #666 !important; }
+
+/* =========================================
+   3. LOADING SCREEN
+   ========================================= */
+#screen-loading {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+    z-index: 100;
+}
+
+#loading-text {
+    font-family: var(--font-title);
+    font-size: 1.5rem;
+    color: #ddd;
+    text-align: center;
+    letter-spacing: 3px;
+    margin-bottom: 20px;
+    min-height: 40px;
+    text-shadow: 0 0 10px rgba(255,255,255,0.2);
+}
+
+.loader-container {
+    width: 300px; height: 2px;
+    background: #222;
+    position: relative;
+    overflow: hidden;
+}
+
+#loading-bar-fill {
+    position: absolute; top: 0; left: 0; bottom: 0;
+    width: 0%;
+    background: var(--c-gold);
+    box-shadow: 0 0 10px var(--c-gold);
+    transition: width 0.2s linear;
+}
+
+.loading-hint {
+    margin-top: 15px;
+    color: #444;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+}
+
+/* =========================================
+   4. MODAL CONFIGURAÇÕES
+   ========================================= */
+.modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(2px);
+    display: none;
+    align-items: center; justify-content: center;
+    z-index: 50;
+    opacity: 0; transition: opacity 0.3s ease;
+}
+
+.modal-overlay.active { opacity: 1; pointer-events: auto; }
+
+.settings-box {
+    width: 380px; /* Largura compacta */
+    background: #0c0c0c;
+    border: 1px solid var(--c-gold-dim);
+    padding: 25px;
+    box-shadow: 0 0 50px #000;
+}
+
+.settings-title {
+    color: var(--c-gold);
+    text-align: center; margin: 0 0 20px 0;
+    font-family: var(--font-title);
+    font-size: 1.2rem;
+    letter-spacing: 2px;
+    border-bottom: 1px solid #222;
+    padding-bottom: 10px;
+}
+
+.setting-group { margin-bottom: 15px; }
+
+.slider-row, .checkbox-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.9rem; color: #ccc;
+}
+
+.checkbox-row { margin-top: 10px; }
+.checkbox-row label { display: flex; align-items: center; cursor: pointer; gap: 8px; }
+
+.separator { border: 0; border-top: 1px solid #222; margin: 15px 0; }
+
+.procedural-text {
+    font-size: 0.65rem; color: var(--c-spectral); letter-spacing: 1px;
+    display: block; margin-bottom: 5px;
+}
+
+/* Inputs Customizados */
+input[type="range"] {
+    width: 150px; height: 4px;
+    background: #333;
+    appearance: none; outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+    appearance: none; width: 12px; height: 12px;
+    background: var(--c-gold); border-radius: 50%; cursor: pointer;
+}
+
+input[type="checkbox"] {
+    appearance: none;
+    width: 14px; height: 14px;
+    border: 1px solid #555;
+    background: #111; cursor: pointer;
+    position: relative;
+}
+input[type="checkbox"]:checked { background: var(--c-gold-dim); border-color: var(--c-gold); }
+input[type="checkbox"]:checked::after {
+    content: '✖'; position: absolute; font-size: 10px; color: #fff;
+    left: 2px; top: -1px;
+}
+
+.highlight-label { color: var(--c-gold); display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.warning-text { color: #555; font-size: 0.7rem; margin-top: 4px; font-style: italic; margin-left: 24px; }
+
+.compact-list {
+    display: flex; flex-direction: column; gap: 8px;
+    padding-left: 10px; border-left: 2px solid #222;
+}
+.compact-list label {
+    display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85rem; color: #999;
+}
+.compact-list label:hover { color: #ccc; }
+
+.danger-zone { margin-top: 20px; border-top: 1px dashed #331111; padding-top: 15px; }
+.btn-danger {
+    border-color: #500; color: #d55; font-size: 0.8rem; padding: 8px;
+    text-align: center;
+}
+.btn-danger:hover { background: #300; color: #f55; border-color: #f00; }
+
+.modal-footer { margin-top: 20px; text-align: center; }
+
+
+/* css novo barra */
+/* Expandindo o Painel Direito para melhor leitura */
+.right-panel {
+    width: 420px; /* Aumentado de 300px para 420px */
+    height: 65vh; /* Aumentado de 50vh para 65vh */
+    margin-right: 60px;
+    background: var(--c-panel-bg);
+    border: 1px solid var(--c-gold-dim);
+    box-shadow: 0 0 40px rgba(0,0,0,0.9);
+    display: flex; 
+    flex-direction: column;
+}
+
+/* Estilo para a atualização em destaque */
+.patch-entry.highlight {
+    border-left: 3px solid var(--c-gold);
+    background: rgba(197, 160, 89, 0.05);
+    padding-left: 15px;
+    margin-bottom: 20px;
+    box-shadow: inset 5px 0 15px rgba(0,0,0,0.5);
+}
+
+.text-gold {
+    color: var(--c-gold) !important;
+    text-shadow: 0 0 10px rgba(197, 160, 89, 0.4);
+    font-size: 1.1rem !important;
+}
+
+/* Deixa o corpo do texto mais legível */
+.patch-body {
+    color: #bbb;
+    font-size: 0.95rem; /* Aumentado levemente */
+    line-height: 1.5;
+}
+
+.patch-head {
+    margin-top: 5px;
+    letter-spacing: 1px;
+}

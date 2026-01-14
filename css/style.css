@@ -1,0 +1,1687 @@
+/* ==========================================================================
+   PARTE 1: NÚCLEO E MOTOR DE ESCALA (HIGIENIZADO)
+   ========================================================================== */
+@import url('panels.css'); 
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Roboto+Condensed:wght@400;700&display=swap');
+
+:root {
+    /* --- PALETA DE CORES DEFINITIVA --- */
+    --c-bg: #050505;
+    --glass-bg: rgba(12, 12, 12, 0.96);
+    --glass-border: 1px solid rgba(197, 160, 89, 0.3);
+
+    --c-gold: #8f784b;
+    --c-gold-dim: #5c4d30;
+    --c-gold-bright: #c5a059;
+    --c-blood: #8a0b0b;
+    --c-void: #a020f0;
+
+    --c-text: #a8a8a8;
+    --c-text-highlight: #e0e0e0;
+
+    /* Gradientes */
+    --grad-gold: linear-gradient(180deg, #c5a059 0%, #8f784b 100%);
+    --grad-hp: linear-gradient(90deg, #2e7d32, #66bb6a);
+    --grad-thirst: linear-gradient(90deg, #4a148c, #ab47bc);
+
+    /* Hierarquia de Camadas (Z-Index) */
+    --z-game: 0;
+    --z-ui-layer: 1000;
+    --z-hud: 1100;
+    --z-panel: 1200;
+    --z-popups: 3000;
+    --z-modal: 5000;
+}
+
+/* --- RESET & BASE --- */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    overflow: hidden;
+    background-color: var(--c-bg);
+    font-family: 'Cinzel', serif;
+    color: var(--c-text);
+    user-select: none;
+    cursor: none;
+    /* Controlado via JS */
+}
+
+canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: var(--z-game);
+    cursor: crosshair;
+}
+
+.pixel-art {
+    image-rendering: pixelated;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* --- MOTOR DE ESCALA 75% (FIX DE INTERAÇÃO) --- */
+#ui-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    /* Ajuste Matemático para manter o preenchimento da tela em 0.75 */
+    width: 133.333%;
+    height: 133.333%;
+    transform: scale(0.75);
+    transform-origin: top left;
+
+    z-index: var(--z-ui-layer);
+    pointer-events: none;
+    /* Deixa cliques passarem para o mapa */
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: radial-gradient(circle at center, transparent 60%, rgba(0, 0, 0, 0.5) 100%);
+}
+
+
+
+/* ==========================================================================
+   ARQUIVO 2: HUD SUPERIOR (ECONOMIA E CICLO)
+   ========================================================================== */
+#top-bar-container {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: var(--z-hud);
+    pointer-events: none;
+    /* Container não bloqueia o jogo */
+}
+
+/* Painel Principal de Recursos */
+.resource-panel {
+    background: var(--glass-bg);
+    border: 2px solid var(--c-gold-dim);
+    border-top: none;
+    border-radius: 0 0 15px 15px;
+    padding: 10px 40px;
+    display: flex;
+    gap: 25px;
+    align-items: center;
+    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.9);
+    backdrop-filter: blur(4px);
+    position: relative;
+}
+
+/* Detalhes de pedra preciosa/ouro nas quinas */
+.resource-panel::before,
+.resource-panel::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: 6px;
+    height: 100%;
+    background: var(--grad-gold);
+}
+
+.resource-panel::before {
+    left: -3px;
+    border-radius: 3px 0 0 3px;
+}
+
+.resource-panel::after {
+    right: -3px;
+    border-radius: 0 3px 3px 0;
+}
+
+/* Grupos de Itens Individuais */
+.res-group {
+    color: var(--c-text-highlight);
+    font-weight: bold;
+    font-size: 1.15rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-shadow: 2px 2px 2px #000;
+}
+
+.icon-soul {
+    color: #4db6ac;
+    filter: drop-shadow(0 0 5px rgba(77, 182, 172, 0.5));
+}
+
+.icon-bio {
+    color: #e57373;
+}
+
+.res-divider {
+    width: 1px;
+    height: 20px;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+/* Relógio de Ciclo (Dia/Noite) */
+.day-crystal {
+    margin-top: -2px;
+    background: #000;
+    border: 2px solid var(--c-gold);
+    border-top: none;
+    border-radius: 0 0 40px 40px;
+    width: 130px;
+    height: 38px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 1);
+}
+
+.day-label {
+    font-size: 0.7rem;
+    color: var(--c-gold);
+    letter-spacing: 3px;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+.cycle-bar {
+    width: 65%;
+    height: 3px;
+    background: #222;
+    margin-top: 3px;
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+#cycle-fill {
+    height: 100%;
+    background: var(--c-gold-bright);
+    width: 0%;
+    /* Controlado via JS */
+    transition: width 1s linear;
+    box-shadow: 0 0 8px var(--c-gold);
+}
+
+/* ==========================================================================
+   ARQUIVO 3: HUD DO HERÓI (STATUS VITAIS)
+   ========================================================================== */
+
+#hero-hud {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    z-index: var(--z-hud);
+    pointer-events: auto !important;
+    /* Permite clicar no retrato para focar */
+}
+
+/* Moldura Circular do Retrato */
+.hero-frame {
+    width: 86px;
+    height: 86px;
+    background: #000;
+    border: 3px solid var(--c-gold-bright);
+    border-radius: 50%;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.8), inset 0 0 15px #000;
+    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.hero-frame:hover {
+    transform: scale(1.08);
+    border-color: #fff;
+}
+
+.hero-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+}
+
+/* Notificação de Pontos de Manto (Bolinha vermelha) */
+#mantle-notif {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    background: var(--c-blood);
+    color: #fff;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 11px;
+    border: 2px solid #000;
+    z-index: 10;
+    animation: pulse-alert 1.5s infinite;
+}
+
+/* Container das Barras de Status */
+.hero-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 220px;
+}
+
+/* Container Individual (A calha da barra) */
+.bar-container {
+    width: 100%;
+    height: 14px;
+    background: rgba(0, 0, 0, 0.85);
+    border: 1px solid #333;
+    position: relative;
+    transform: skewX(-15deg);
+    /* Inclinação estilo RPG Gótico */
+    overflow: hidden;
+    box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.5);
+}
+
+/* Preenchimento das Barras */
+.bar-fill {
+    height: 100%;
+    width: 100%;
+    /* Valor padrão, controlado via JS */
+    transition: width 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.hp-fill {
+    background: var(--grad-hp);
+    box-shadow: 0 0 10px rgba(138, 11, 11, 0.4);
+}
+
+.thirst-fill {
+    background: var(--grad-thirst);
+}
+
+/* Efeito de Sede Crítica (Alerta Visual) */
+.thirst-fill.critica {
+    background: #ff1744;
+    animation: pulse-glow-void 0.6s infinite alternate;
+}
+
+/* Ícones ao lado das barras (opcional) */
+.bar-icon {
+    position: absolute;
+    right: -22px;
+    top: -3px;
+    font-size: 1rem;
+    transform: skewX(15deg);
+    /* Desfaz o skew da barra no ícone */
+    filter: drop-shadow(0 0 2px #000);
+}
+
+/* --- ANIMAÇÕES --- */
+@keyframes pulse-alert {
+    0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(138, 11, 11, 0.7);
+    }
+
+    70% {
+        transform: scale(1.15);
+        box-shadow: 0 0 0 8px rgba(138, 11, 11, 0);
+    }
+
+    100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(138, 11, 11, 0);
+    }
+}
+
+@keyframes pulse-glow-void {
+    from {
+        filter: brightness(1);
+        box-shadow: 0 0 5px #ab47bc;
+    }
+
+    to {
+        filter: brightness(1.6);
+        box-shadow: 0 0 15px #ff1744;
+    }
+}
+
+/* ==========================================================================
+   ARQUIVO 4: GRIMÓRIO (BARRA DE AÇÃO E CATEGORIAS)
+   ========================================================================== */
+
+#bottom-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 180px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    background: linear-gradient(to top, rgba(0, 0, 0, 1) 40%, transparent 100%);
+    z-index: var(--z-hud);
+    padding-bottom: 15px;
+    pointer-events: none;
+    /* Deixa cliques passarem para o mapa, exceto nos botões */
+}
+
+/* ============================================================
+   SISTEMA DE CATEGORIAS (CÍRCULOS RÚNICOS)
+   ============================================================ */
+
+
+#bottom-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 250px;
+    /* Aumentamos para cobrir a área dos botões CAT */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 20px;
+    z-index: var(--z-hud);
+
+    /* VITAL: O container é transparente ao clique, mas seus filhos NÃO */
+    pointer-events: none;
+}
+
+.category-tabs {
+    display: flex !important;
+    gap: 15px;
+    margin-bottom: -5px;
+    /* Encaixa na moldura */
+    z-index: 2000;
+    pointer-events: auto !important;
+    /* FORÇA O CLIQUE AQUI */
+}
+
+.cat-btn {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #080808;
+    border: 2px solid var(--c-gold-dim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    position: relative;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 1);
+}
+
+/* Efeito "Líquido/Brilho" de Hover que você pediu */
+.cat-btn:hover {
+    transform: scale(1.2) translateY(-10px);
+    border-color: var(--c-gold-bright);
+    background: var(--c-bg);
+    box-shadow: 0 0 20px var(--c-void-glow), inset 0 0 15px var(--c-void-glow);
+}
+
+/* adiocionais efetos */
+
+/* 2. MOLDURA DO GRIMÓRIO (Moldura Principal) */
+.grimorie-frame {
+    display: flex;
+    position: relative;
+    align-items: center;
+    background: rgba(10, 10, 10, 0.98);
+    border: 2px solid var(--c-gold-dim);
+    border-bottom: none;
+    padding: 12px 20px;
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.9);
+    pointer-events: auto !important;
+}
+
+/* 3. GRID DE SLOTS (Blueprints/Unidades) */
+.hotbar-grid {
+    display: flex;
+    gap: 8px;
+    padding: 0 10px;
+}
+
+.slot {
+    width: 58px;
+    height: 58px;
+    background: radial-gradient(circle, #1a1a1a 0%, #050505 100%);
+    border: 1px solid #333;
+    position: relative;
+    cursor: pointer;
+    transition: 0.15s ease-in-out;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.slot img {
+    width: 80%;
+    height: 80%;
+    image-rendering: pixelated;
+    transition: transform 0.2s;
+}
+
+.slot:hover {
+    border-color: #fff;
+    background: #1c1c1c;
+    transform: translateY(-4px);
+}
+
+.slot:hover img {
+    transform: scale(1.1);
+}
+
+.slot.active {
+    border: 2px solid var(--c-gold-bright);
+    box-shadow: 0 0 15px rgba(197, 160, 89, 0.5);
+    background: #000;
+}
+
+/* Estado Bloqueado/Caro */
+.slot.too-expensive {
+    filter: grayscale(1) brightness(0.4);
+    cursor: not-allowed;
+}
+
+/* 4. BOTÕES DE COMANDO (Abaixo do Grimório) */
+.command-buttons {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+    pointer-events: auto !important;
+}
+
+.cmd-btn {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    font-weight: bold;
+    color: #666;
+    border: 1px solid #252525;
+    background: #050505;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: 0.2s;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    pointer-events: auto !important;
+    /* Obriga a pegar o clique */
+    cursor: pointer !important;
+    position: relative;
+    z-index: 2002;
+    /* Garante que fique acima da moldura do grimório */
+}
+
+.cmd-btn:hover {
+    color: var(--c-gold-bright);
+    border-color: var(--c-gold);
+    background: #111;
+    transform: scale(1.05);
+}
+
+.cmd-btn.special {
+    border-color: var(--c-blood);
+    color: #e57373;
+}
+
+/* Efeito de Brilho para Novos Desbloqueios */
+.new-unlock-glow {
+    animation: pulse-gold-glow 2s infinite;
+}
+
+@keyframes pulse-gold-glow {
+
+    0%,
+    100% {
+        box-shadow: inset 0 0 5px var(--c-gold);
+        border-color: var(--c-gold);
+    }
+
+    50% {
+        box-shadow: inset 0 0 20px var(--c-gold-bright);
+        border-color: #fff;
+    }
+}
+
+/* ==========================================================================
+   ARQUIVO 5: PAINÉIS LATERAIS (INSPEÇÃO E COMANDO)
+   ========================================================================== */
+
+.side-panel {
+    position: absolute;
+    top: 130px;
+    bottom: 200px;
+    /* Deixa espaço para o Grimório inferior */
+    width: 320px;
+    background: var(--glass-bg);
+    border: 1px solid var(--c-gold-dim);
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.9);
+    transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.3s;
+    display: flex;
+    flex-direction: column;
+    z-index: var(--z-panel);
+    backdrop-filter: blur(8px);
+}
+
+/* Posicionamento Lateral */
+.side-panel.left {
+    left: 20px;
+    border-left: 4px solid var(--c-gold);
+    border-radius: 2px 12px 12px 2px;
+}
+
+.side-panel.right {
+    right: 20px;
+    border-right: 4px solid var(--c-gold);
+    border-radius: 12px 2px 2px 12px;
+}
+
+/* Estados de Ocultação (Animação de deslize) */
+.side-panel.hidden {
+    opacity: 0;
+    pointer-events: none !important;
+}
+
+.side-panel.left.hidden {
+    transform: translateX(-120%);
+}
+
+.side-panel.right.hidden {
+    transform: translateX(120%);
+}
+
+/* 1. CABEÇALHO DO PAINEL */
+.panel-header {
+    background: rgba(0, 0, 0, 0.6);
+    color: var(--c-gold-bright);
+    padding: 12px;
+    text-align: center;
+    font-weight: 900;
+    letter-spacing: 3px;
+    border-bottom: 2px solid var(--c-gold-dim);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+}
+
+/* 2. CONTEÚDO DO INSPETOR (Atributos da Unidade) */
+.inspector-header {
+    display: flex;
+    align-items: center;
+    padding: 15px;
+    gap: 15px;
+    background: linear-gradient(to right, rgba(0, 0, 0, 0.5), transparent);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.inspector-avatar-box {
+    width: 60px;
+    height: 60px;
+    background: #000;
+    border: 1px solid var(--c-gold-dim);
+    box-shadow: inset 0 0 10px #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.inspector-title h3 {
+    margin: 0;
+    color: var(--c-text-highlight);
+    font-size: 1.1rem;
+    letter-spacing: 1px;
+}
+
+.inspector-title small {
+    color: var(--c-gold);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* Linhas de Atributos */
+.inspect-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 15px;
+    font-size: 0.85rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    font-family: 'Roboto Condensed', sans-serif;
+}
+
+.inspect-label {
+    color: #888;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+}
+
+.inspect-val {
+    color: var(--c-text-highlight);
+    font-weight: bold;
+}
+
+/* 3. LISTA DE UNIDADES (Regente) */
+.unit-list-item {
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    margin: 5px 10px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    transition: 0.2s;
+    cursor: pointer;
+}
+
+.unit-list-item:hover {
+    background: rgba(197, 160, 89, 0.1);
+    border-color: var(--c-gold-dim);
+}
+
+.unit-list-item.dead {
+    filter: grayscale(1);
+    opacity: 0.5;
+    border-left: 3px solid var(--c-blood);
+}
+
+/* Badges de Traits (Habilidades passivas) */
+.trait-badge {
+    background: #000;
+    border: 1px solid #444;
+    border-radius: 3px;
+    padding: 2px 5px;
+    font-size: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--c-gold);
+    margin-right: 4px;
+}
+
+/* Botão de Foco de Câmera dentro do painel */
+.btn-focus {
+    background: none;
+    border: 1px solid #444;
+    color: #666;
+    font-size: 12px;
+    padding: 2px 6px;
+    cursor: pointer;
+    margin-left: auto;
+    transition: 0.2s;
+}
+
+.btn-focus:hover {
+    color: #fff;
+    border-color: #fff;
+}
+
+
+/* Substitua ou adicione ao seu arquivo de estilos */
+
+#vignette-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9000;
+    /* Gradiente acinzentado e esfumaçado */
+    background: radial-gradient(circle, transparent 30%, rgba(20, 25, 30, 0.9) 150%);
+    mix-blend-mode: multiply; /* Faz com que as bordas escureçam o mapa organicamente */
+    opacity: 0;
+    transition: opacity 2s ease-in-out;
+}
+
+/* Efeito opcional de "veias" ou ruído nas bordas */
+#vignette-overlay::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23noise)" opacity="0.1"/></svg>');
+    opacity: 0.2;
+}
+
+
+/* --- MODAL DE RELATÓRIO DE DUNGEON --- */
+
+#dungeon-report-modal {
+    /* Z-Index Extremo para garantir que fique sobre o painel lateral */
+    z-index: 6000 !important; 
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(5px);
+}
+
+.dungeon-report-box {
+    background: #08080a;
+    border: 2px solid #c5a059;
+    width: 400px;
+    padding: 25px;
+    box-shadow: 0 0 100px #000;
+    font-family: 'Cinzel', serif;
+    text-align: center;
+    position: relative;
+    animation: slideUpFade 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes slideUpFade {
+    from { transform: translateY(50px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.report-stats {
+    display: flex;
+    justify-content: space-around;
+    background: #111;
+    padding: 10px;
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+
+.loot-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 15px;
+    max-height: 150px;
+    overflow-y: auto;
+}
+
+.loot-item {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 8px;
+    border-radius: 2px;
+    font-size: 0.8rem;
+    color: #ddd;
+    border: 1px solid #333;
+}
+
+.loot-item.item-rare {
+    border-color: #ffd700;
+    color: #ffd700;
+    text-shadow: 0 0 5px rgba(255, 215, 0, 0.3);
+}
+
+.casualty-box {
+    margin-top: 15px;
+    border-top: 1px solid #333;
+    padding-top: 10px;
+    color: #f44336;
+    font-size: 0.8rem;
+    text-align: left;
+}
+
+/* ------------------------------------------------------------
+   1. SOBREPOSIÇÃO MODAL (FUNDO ESCURO E DESFOCADO)
+   ------------------------------------------------------------ */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.92);
+    backdrop-filter: blur(8px);
+    display: none;
+    /* Ativado via .active */
+    align-items: center;
+    justify-content: center;
+    z-index: var(--z-modal);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.modal-overlay.active {
+    display: flex;
+    opacity: 1;
+}
+
+/* ------------------------------------------------------------
+   2. INVENTÁRIO ESTILO DIABLO (3 COLUNAS)
+   ------------------------------------------------------------ */
+.diablo-inventory.mega-panel {
+    display: grid;
+    grid-template-columns: 350px 1fr 400px;
+    width: 95vw;
+    height: 90vh;
+    background: #08080a;
+    border: 2px solid var(--c-gold);
+    box-shadow: 0 0 100px #000;
+    font-family: 'Cinzel', serif;
+    overflow: hidden;
+    position: relative;
+}
+
+.inv-column {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid #222;
+    background: rgba(10, 10, 15, 0.5);
+}
+
+.inv-column:last-child {
+    border-right: none;
+}
+
+.column-header {
+    background: linear-gradient(to bottom, #15151a, #080808);
+    padding: 15px;
+    text-align: center;
+    border-bottom: 1px solid var(--c-gold-dim);
+    color: var(--c-gold-bright);
+    letter-spacing: 2px;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+/* --- INVENTÁRIO V5.0 STYLES --- */
+
+/* Slots da Mochila com Contador */
+.slot-count {
+    position: absolute;
+    bottom: 2px;
+    right: 4px;
+    font-size: 0.7rem;
+    font-weight: bold;
+    color: #fff;
+    text-shadow: 1px 1px 0 #000;
+}
+
+/* Bolsa de Materiais */
+.material-pouch {
+    margin-top: auto; /* Empurra para o fundo da coluna */
+    background: rgba(0, 0, 0, 0.3);
+    border-top: 1px solid var(--c-gold-dim);
+    padding: 10px;
+}
+
+.pouch-header {
+    font-size: 0.7rem;
+    color: #888;
+    margin-bottom: 5px;
+    letter-spacing: 1px;
+}
+
+.pouch-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+}
+
+.res-slot {
+    background: #111;
+    border: 1px solid #333;
+    padding: 5px;
+    text-align: center;
+    border-radius: 4px;
+    cursor: help;
+}
+.res-slot:hover { border-color: #666; background: #1a1a1a; }
+
+.res-icon { font-size: 1.2rem; }
+.res-amount { font-size: 0.8rem; color: #ccc; font-weight: bold; }
+
+/* --- TOOLTIP RICO --- */
+#inventory-tooltip {
+    z-index: 6000 !important; /* Acima de tudo */
+    background: rgba(10, 10, 12, 0.98);
+    border: 1px solid #444;
+    padding: 0; /* padding interno controlado */
+    box-shadow: 0 10px 30px #000;
+    min-width: 200px;
+}
+
+.tt-header {
+    padding: 10px;
+    font-weight: bold;
+    color: #fff;
+    text-align: center;
+    border-bottom: 1px solid #333;
+}
+.tt-header.rare { background: linear-gradient(90deg, #332b00, #000); color: #ffd700; border-color: #ffd700; }
+.tt-header.common { background: #151515; }
+.tt-header.resource { background: #002200; color: #81c784; }
+
+.tt-type { font-size: 0.6rem; color: #666; padding: 5px 10px 0; text-transform: uppercase; }
+.tt-desc { padding: 5px 10px; font-style: italic; color: #aaa; font-size: 0.8rem; line-height: 1.4; }
+
+.tt-stats-box {
+    background: rgba(255, 255, 255, 0.03);
+    margin: 5px 10px;
+    padding: 5px;
+    border-radius: 4px;
+}
+.tt-stat { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 2px; }
+
+.tt-footer { padding: 10px; border-top: 1px solid #333; color: #4caf50; font-weight: bold; font-size: 0.8rem; text-align: right; }
+.tt-hint { font-size: 0.6rem; color: #555; text-align: center; padding-bottom: 5px; }
+
+/* --- MENU DE CONTEXTO --- */
+.context-menu {
+    position: fixed;
+    background: #111;
+    border: 1px solid var(--c-gold);
+    z-index: 7000;
+    min-width: 150px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.8);
+    animation: fadeIn 0.1s;
+}
+.ctx-header { background: #222; padding: 5px 10px; color: var(--c-gold); font-size: 0.7rem; font-weight: bold; border-bottom: 1px solid #333; }
+.ctx-item { padding: 10px; cursor: pointer; color: #ddd; font-size: 0.8rem; transition: 0.2s; }
+.ctx-item:hover { background: #333; color: #fff; }
+.ctx-item.disabled { color: #555; cursor: default; }
+/* ------------------------------------------------------------
+   3. PENTAGRAMA E PERSONAGEM (CENTRO MÍSTICO)
+   ------------------------------------------------------------ */
+.character-preview.large-preview {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle, #1a1a20 0%, #050505 100%);
+    overflow: hidden;
+}
+
+/* O Pentagrama giratório */
+.pentagram-svg.mega-pentagram {
+    position: absolute;
+    width: 550px;
+    height: 550px;
+    pointer-events: none;
+    opacity: 0.25;
+    filter: drop-shadow(0 0 10px var(--c-void));
+    animation: rotatePentagram 60s linear infinite;
+    top: 50%;
+    pointer-events: none !important;
+    /* NUNCA deve receber clique */
+
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+@keyframes rotatePentagram {
+    from {
+        transform: translate(-50%, -50%) rotate(0deg);
+    }
+
+    to {
+        transform: translate(-50%, -50%) rotate(360deg);
+    }
+}
+
+/* Container de Ancoragem dos Slots */
+.mystic-container {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 1px;
+    height: 1px;
+    z-index: 10;
+}
+
+.lord-center-nexus {
+    z-index: 2 !important;
+    pointer-events: none !important;
+}
+
+.slot-mystic {
+    z-index: 100 !important;
+    /* Garante que está na frente do pentagrama */
+    pointer-events: auto !important;
+}
+
+.lord-center-nexus.mega-nexus {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 250px;
+    height: 250px;
+    background: radial-gradient(circle, var(--c-void-glow) 0%, transparent 75%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.lord-center-nexus img {
+    max-height: 130%;
+    width: auto;
+    object-fit: contain;
+    image-rendering: pixelated;
+    background-repeat: no-repeat;
+    filter: drop-shadow(0 0 20px #000);
+}
+
+/* Slots Orbitais nos Vértices */
+.slot-mystic {
+    position: absolute;
+    width: 65px;
+    height: 65px;
+    background: #000;
+    border: 2px solid var(--c-gold-dim);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    box-shadow: 0 0 15px #000;
+    cursor: pointer;
+
+    transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.slot-mystic:hover {
+    border-color: var(--c-gold-bright);
+    box-shadow: 0 0 20px var(--c-void);
+    transform: translate(-50%, -50%) scale(1.1);
+}
+
+/* Posicionamento via transform: centraliza (-50%) e move para o vértice */
+.slot-mystic.head {
+    transform: translate(-50%, -50%) translate(0, -200px);
+}
+
+.slot-mystic.weapon {
+    transform: translate(-50%, -50%) translate(-190px, -40px);
+}
+
+.slot-mystic.armor {
+    transform: translate(-50%, -50%) translate(190px, -40px);
+}
+
+.slot-mystic.relic {
+    transform: translate(-50%, -50%) translate(-120px, 160px);
+}
+
+.slot-mystic.boots {
+    transform: translate(-50%, -50%) translate(120px, 160px);
+}
+
+/* ------------------------------------------------------------
+   4. MERCADO E MOCHILA (LISTAS E GRIDS)
+   ------------------------------------------------------------ */
+.market-list,
+.backpack-grid {
+    flex: 1;
+    overflow-y: auto;
+    padding: 15px;
+}
+
+.market-item-row {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 12px;
+    border: 1px solid #1a1a1a;
+    background: rgba(255, 255, 255, 0.02);
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.market-item-row:hover {
+    background: rgba(197, 160, 89, 0.08);
+    border-color: var(--c-gold-dim);
+}
+
+/* Grid da Mochila */
+.backpack-grid.large-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 85px;
+    gap: 10px;
+}
+
+.grid-slot {
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid #333;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: 0.2s;
+}
+
+.grid-slot.filled {
+    border-color: var(--c-gold-dim);
+    background: radial-gradient(circle, #15151a, #050505);
+    cursor: pointer;
+}
+
+.grid-slot.filled:hover {
+    border-color: var(--c-gold-bright);
+    box-shadow: 0 0 15px var(--c-gold-glow);
+    transform: scale(1.05);
+}
+
+/* ------------------------------------------------------------
+   5. NOTIFICAÇÕES (TOASTS) E TOOLTIPS
+   ------------------------------------------------------------ */
+#toast-container {
+    position: fixed;
+    top: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: var(--z-popups);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.toast {
+    background: rgba(10, 10, 15, 0.95);
+    padding: 12px 25px;
+    border: 1px solid rgba(197, 160, 89, 0.2);
+    border-left: 4px solid var(--c-gold);
+    font-family: 'Cinzel', serif;
+    box-shadow: 0 10px 30px #000;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    opacity: 0;
+    transform: translateY(-20px);
+    transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.toast-error {
+    border-left-color: #f44336;
+    background: rgba(25, 5, 5, 0.98);
+}
+
+#ui-tooltip {
+    position: absolute;
+    z-index: 10000;
+    background: rgba(8, 8, 12, 0.98);
+    /* Fundo quase preto */
+    border: 1px solid #c5a059;
+    /* Borda dourada */
+    padding: 12px;
+    color: #ffffff;
+    /* Garante que o texto seja branco */
+    pointer-events: none;
+    display: none;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+    font-family: 'Cinzel', serif;
+}
+
+#inventory-tooltip {
+    position: fixed;
+    z-index: var(--z-tooltip);
+    background: rgba(5, 5, 8, 0.98);
+    border: 1px solid var(--c-gold);
+    padding: 15px;
+    color: #fff;
+    pointer-events: none;
+    max-width: 260px;
+    box-shadow: 10px 10px 30px #000;
+    display: none;
+    font-family: 'Cinzel', serif;
+}
+
+/* ------------------------------------------------------------
+   6. POLIMENTO FINAL E CURSORES
+   ------------------------------------------------------------ */
+.close-panel-btn {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    background: none;
+    border: none;
+    color: #666;
+    font-size: 2.5rem;
+}
+
+.close-panel-btn:hover {
+    color: #fff;
+    transform: scale(1.1);
+}
+
+.lord-stats-footer {
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 40px;
+    background: rgba(0, 0, 0, 0.85);
+    padding: 12px 50px;
+    border: 1px solid var(--c-gold-dim);
+    color: var(--c-gold-bright);
+    letter-spacing: 2px;
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: #050505;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--c-gold-dim);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--c-gold);
+}
+
+
+
+/* --- CSS MÍNIMO PARA TESTE DE HITBOX --- */
+.category-tabs {
+    display: flex !important;
+    gap: 15px;
+    margin-bottom: -5px;
+    z-index: 2000;
+
+    /* CORREÇÃO: O container da lista deve ser passante */
+    /* Isso permite clicar no mapa ENTRE os botões redondos */
+    pointer-events: none !important;
+}
+
+/* --- RESET DO CONTAINER PAI --- */
+#ui-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 133.333%;
+    height: 133.333%;
+    transform: scale(0.75);
+    transform-origin: top left;
+
+    /* BLOQUEIO ZERO: O layer não existe para o mouse */
+    pointer-events: none !important;
+    background: none !important;
+    /* Remove qualquer gradiente daqui */
+    display: block !important;
+    /* Remove o flexbox que cria a 'área entre' */
+}
+
+/* --- HUD SUPERIOR (Independente) --- */
+#top-hud {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+    /* Deixa o centro passar clique */
+}
+
+.hud-frame {
+    pointer-events: auto !important;
+    /* Só a moldura captura o mouse */
+}
+
+/* --- 1. O LAYER PAI: Transparência Total --- */
+#ui-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 133.333%;
+    height: 133.333%;
+    /* Ajuste para 0.75 */
+    transform: scale(0.75);
+    transform-origin: top left;
+
+    /* BLOQUEIO ZERO: O container não existe para o mouse */
+    pointer-events: none !important;
+    display: block !important;
+    /* Remove o flexbox que cria preenchimento entre itens */
+    background: none !important;
+}
+
+/* --- 2. BARRA INFERIOR: Altura Zero --- */
+#bottom-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 250px;
+    /* Altura que estava bloqueando o mapa */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 20px;
+    z-index: var(--z-hud);
+
+    /* VITAL: O container é transparente ao clique */
+    pointer-events: none !important;
+}
+
+/* --- 3. MOLDURAS: Somente o desenho captura o clique --- */
+.category-tabs,
+.command-buttons {
+    pointer-events: auto !important;
+    /* Somente aqui o clique volta a funcionar */
+    background: rgba(10, 10, 10, 0.98);
+    /* Fundo apenas onde há botões */
+    position: relative;
+}
+
+.category-tabs {
+    transform: translateY(-20px);
+    /* Ajuste fino de posição */
+}
+
+.side-panel.hidden {
+    opacity: 0;
+    transform: translateX(-120%);
+    /* Move para fora da tela */
+    pointer-events: none !important;
+    /* GARANTE que não bloqueie cliques quando escondido */
+}
+
+.backpack-grid .side-panel.left {
+    left: 20px;
+    top: 120px;
+}
+
+.side-panel.right {
+    right: 20px;
+    top: 120px;
+}
+
+/* ============================================================
+   FIX NARRATIVA: IMPEDE BLOQUEIO DE CLIQUES
+   ============================================================ */
+/* ============================================================
+   FIX NARRATIVA: LÓGICA DE FANTASMA
+   ============================================================ */
+#narrative-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none !important; /* O fundo nunca bloqueia */
+    z-index: 9500;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding-bottom: 100px;
+}
+
+#narrative-bubble {
+    width: 600px;
+    background: rgba(5, 5, 8, 0.98);
+    border: 1px solid var(--c-gold);
+    padding: 30px;
+    position: relative;
+    box-shadow: 0 20px 60px #000;
+
+    /* --- A CORREÇÃO ESTÁ AQUI --- */
+    /* Por padrão, ele é INVISÍVEL e INTANGÍVEL */
+    pointer-events: none; 
+    opacity: 0;
+    display: none; 
+    
+    transform: translateY(30px);
+    transition: opacity 0.5s, transform 0.5s;
+}
+
+/* Quando o JS adiciona a classe .active, ele se torna visível e tangível */
+#narrative-bubble.active {
+    display: block;
+    opacity: 1;
+    pointer-events: auto; /* <--- Só bloqueia o mouse aqui */
+    transform: translateY(0);
+}
+
+/* --- ABA: PERFIL DO LORDE --- */
+.lord-layout {
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+    height: 100%;
+}
+
+.lord-sidebar {
+    width: 140px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    align-items: center;
+}
+
+.lord-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.lord-portrait-large {
+    width: 130px;
+    height: 200px;
+    background: #000;
+    border: 2px solid var(--c-gold);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+}
+
+.lord-portrait-large img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+}
+
+/* Slots de Equipamento (Grid 2x2) */
+.equip-slots {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+}
+
+.equip-slot {
+    height: 55px;
+    background: #080808;
+    border: 1px dashed #444;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: #333;
+    transition: 0.2s;
+    border-radius: 4px;
+}
+
+.equip-slot:hover {
+    border-color: #888;
+    background: #151515;
+    box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.05);
+}
+
+/* Card de Estatísticas */
+.stat-card {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 15px;
+    border: 1px solid #333;
+    border-radius: 4px;
+}
+
+.stat-title {
+    color: var(--c-gold);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    border-bottom: 1px solid #333;
+    margin-bottom: 10px;
+    padding-bottom: 5px;
+}
+
+/* --- ABA: DUNGEONS --- */
+.dungeon-card {
+    background: linear-gradient(135deg, #1a0505 0%, #000 100%);
+    border: 1px solid #5d1818;
+    padding: 15px;
+    margin-bottom: 15px;
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+    transition: 0.3s;
+}
+
+.dungeon-card:hover {
+    border-color: #ff5555;
+    box-shadow: 0 5px 20px rgba(255, 85, 85, 0.1);
+}
+
+/* Botão Principal Gothic */
+.btn-gothic {
+    background: rgba(0, 0, 0, 0.8);
+    border: 1px solid #444;
+    color: #ccc;
+    font-family: 'Cinzel', serif;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 10px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-gothic:hover:not(:disabled) {
+    background: #111;
+    color: #fff;
+    border-color: #fff;
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+}
+
+.btn-gothic:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    border-color: #333;
+}
+
+
+
+/* --- ESTILOS DE DUNGEON ATIVA --- */
+
+/* Card quando está em missão */
+.dungeon-card.active-mission {
+    border-color: #a020f0;
+    /* Roxo do Vazio */
+    background: linear-gradient(135deg, #1a051a 0%, #000 100%);
+    pointer-events: none;
+    /* Bloqueia cliques exceto no botão de resgate */
+}
+
+/* O Overlay de "Portal Aberto" */
+.mission-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    backdrop-filter: blur(2px);
+}
+
+/* Animação de Vortex (Simulando Frame 12) */
+.portal-spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid rgba(160, 32, 240, 0.3);
+    border-top: 4px solid #a020f0;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 10px;
+    box-shadow: 0 0 15px #a020f0;
+}
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+/* Botão de Resgate (Piscando) */
+.btn-claim {
+    background: #4caf50 !important;
+    color: #000 !important;
+    border-color: #fff !important;
+    animation: pulse-claim 1s infinite alternate;
+    pointer-events: auto !important;
+    /* Re-habilita clique */
+    z-index: 20;
+}
+
+@keyframes pulse-claim {
+    from {
+        box-shadow: 0 0 5px #4caf50;
+    }
+
+    to {
+        box-shadow: 0 0 20px #4caf50;
+        transform: scale(1.05);
+    }
+}
+
+/* --- MODAL DE RECOMPENSA (RESULTADO) --- */
+.reward-popup {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 400px;
+    background: #08080a;
+    border: 2px solid #ffd700;
+    padding: 20px;
+    z-index: 6000;
+    box-shadow: 0 0 100px #000;
+    font-family: 'Cinzel', serif;
+    text-align: center;
+    animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.reward-items {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 20px 0;
+    background: #111;
+    padding: 10px;
+    border-radius: 4px;
+}
+
+.reward-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #fff;
+    font-size: 0.9rem;
+}
+
+@keyframes popIn {
+    from {
+        transform: translate(-50%, -40%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translate(-50%, -50%);
+        opacity: 1;
+    }
+}

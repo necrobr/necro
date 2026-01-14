@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Necro: A Vontade do Vazio</title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Ícone de Caveira -->
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💀</text></svg>">
+</head>
+
+<body>
+
+    <!-- 1. CAMADA DO JOGO (Canvas PixiJS) -->
+    <div id="game-container"></div>
+
+    <!-- 2. CAMADA DE INTERFACE (HUD) -->
+    <div id="ui-layer">
+
+        <!-- [TOPO CENTRO] Recursos Estilizados -->
+        <div id="top-bar-container">
+            <div class="resource-panel">
+                <div class="res-group" title="Almas (Moeda Mágica)">
+                    <span class="icon-soul">👻</span> <span id="res-souls">0</span>
+                </div>
+                <div class="res-divider"></div>
+                <div class="res-group" title="Madeira Negra">
+                    <span class="icon-mat">🌲</span> <span id="res-wood">0</span>
+                </div>
+                <div class="res-group" title="Ferro Vil">
+                    <span class="icon-mat">⛓️</span> <span id="res-iron">0</span>
+                </div>
+                <div class="res-group" title="Carne (Comida/Biomassa)">
+                    <span class="icon-bio">🥩</span> <span id="res-meat">0</span>
+                </div>
+                <div class="res-divider"></div>
+                <div class="res-group pop-group" title="População/Limite">
+                    <span>🏠</span> <span id="res-pop">0/0</span>
+                </div>
+            </div>
+
+            <!-- Relógio do Dia -->
+            <div class="day-crystal">
+                <div class="day-label">DIA <span id="ui-day">1</span></div>
+                <div class="cycle-bar">
+                    <div id="cycle-fill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- [CANTO SUPERIOR ESQUERDO] Retrato e Status Vital -->
+        <div id="hero-hud">
+            <div class="hero-frame" onclick="window.UI.focusOnLord()" title="Focar no Lorde / Abrir Mantos">
+                <img src="assets/sprites/hero/hero_idle.png" class="pixel-art" onerror="this.style.display='none'">
+                <!-- Contêiner de Magia Ativa -->
+                <div id="hud-spell-container" title="Magia Ativa [Q]">
+                    <div id="hud-spell-icon">🔒</div>
+                    <div id="hud-spell-cooldown"></div>
+                </div>
+                <!-- Notificação de Mantos -->
+                <div id="mantle-notif">!</div>
+            </div>
+
+            <!-- Barras de Status -->
+            <div class="hero-bars">
+                <div class="bar-container hp-container" title="Integridade Física">
+                    <div id="hud-hp-bar" class="bar-fill hp-fill" style="width: 100%;"></div>
+                </div>
+                <div class="bar-container thirst-container" title="Sede de Almas (Sobrevivência)">
+                    <div id="hud-thirst-bar" class="bar-fill thirst-fill" style="width: 0%;"></div>
+                    <span class="bar-icon">🩸</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- [RASTREADOR DE QUESTS] (Preenchido pelo CampaignSystem) -->
+        <div id="quest-tracker"></div>
+
+        <!-- [CENTRO] Notificações e Modais -->
+        <div id="toast-container"></div>
+        <div id="dungeon-overlay"></div>
+
+        <!-- [LATERAIS] Painéis Deslizantes -->
+        <div id="side-inspector" class="side-panel left hidden ui-interactive"></div>
+        <div id="side-dungeon" class="side-panel right hidden ui-interactive"></div>
+
+        <!-- [FUNDO] Grimório (Barra de Ação) -->
+        <div id="bottom-bar">
+            <div id="cat-tabs" class="category-tabs"></div>
+            <div class="grimorie-frame">
+                <div class="grimorie-decoration left"></div>
+                <div id="hotbar-grid" class="hotbar-grid"></div>
+                <div class="grimorie-decoration right"></div>
+            </div>
+            <div class="command-buttons">
+                <div class="cmd-btn" onclick="window.UI.toggleInventory()">🎒 INV</div>
+                <div class="cmd-btn" onclick="if(window.OverseerPanel) window.OverseerPanel.toggle()">📜 SERVOS</div>
+                <div class="cmd-btn" onclick="if(window.TechTreePanel) window.TechTreePanel.toggle()"
+                    style="color:#4db6ac;">🔮 FORJA</div>
+                <div class="cmd-btn special" onclick="window.UI.toggleSandbox()">⚙️ ARQUITETO</div>
+            </div>
+        </div>
+
+        <!-- Botão de Campanha (Criado dinamicamente ou fixo aqui) -->
+        <!-- O JS cria, mas o CSS reservará o espaço -->
+
+        <!-- Overlays de Efeito -->
+        <div id="damage-overlay"></div>
+        <div id="ui-tooltip"></div>
+    </div>
+
+    <!-- 3. BIBLIOTECAS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.3.3/pixi.min.js"></script>
+
+    <!-- 4. SCRIPTS (Ordem de Carregamento Otimizada) -->
+    <!-- Núcleo -->
+    <script src="src/core/Config.js"></script>
+    <script src="src/core/EventBus.js"></script>
+    <script src="src/core/Database.js?v=3"></script>
+    <script src="src/core/DungeonData.js"></script>
+
+    <script src="src/utils/MathUtils.js"></script>
+    <script src="src/utils/StateMachine.js"></script>
+    <script src="src/utils/Pathfinder.js"></script>
+    <script src="src/utils/Physics.js"></script>
+    <script src="src/utils/SpriteAnimator.js"></script>
+    <script src="src/utils/Notify.js"></script>
+    <script src="src/core/GameState.js"></script>
+
+    <!-- Sistemas Lógicos -->
+    <script src="src/systems/AudioLibrary.js"></script>
+    <script src="src/systems/SFXLibrary.js"></script>
+    <script src="src/systems/AudioSystem.js"></script>
+    <script src="src/systems/InputHelper.js"></script>
+    <script src="src/systems/InputSystem.js"></script>
+    <script src="src/systems/JobSystem.js"></script>
+    <script src="src/systems/MapSystem.js"></script>
+    <script src="src/systems/RenderSystem.js"></script>
+    <script src="src/systems/WeatherSystem.js"></script>
+    <script src="src/systems/FogSystem.js"></script>
+    <script src="src/systems/WorldSystem.js"></script>
+
+    <script src="src/systems/ProjectileSystem.js"></script>
+    <script src="src/systems/ParticleSystem.js"></script>
+    <script src="src/systems/EquipmentSystem.js"></script> <!-- Loot e RPG -->
+
+    <!-- Gameplay Avançada -->
+    <script src="src/systems/DungeonManager.js"></script>
+    <script src="src/systems/RaidSystem.js"></script>
+    <script src="src/systems/CampaignSystem.js"></script>
+    <script src="src/systems/NarrativeSystem.js"></script>
+
+    <!-- Entidades -->
+    <script src="src/entities/ServantStates.js"></script>
+    <script src="src/entities/Servant.js"></script>
+    <script src="src/entities/MIlitary.js"></script>
+    <script src="src/entities/Player.js"></script>
+    <script src="src/entities/Assassin.js"></script>
+    <script src="src/entities/Companion.js"></script>
+    <script src="src/entities/Enemy.js"></script>
+    <script src="src/entities/Nyxara.js"></script> <!-- Boss -->
+    <script src="src/entities/AethelVhar.js"></script> <!-- Boss -->
+    <script src="src/entities/GhalGuroth.js"></script> <!-- Boss -->
+
+
+    <!-- Interface (UI) -->
+    <script src="src/utils/TechTreePanel.js"></script>
+    <script src="src/ui/MantlePanel.js"></script>
+    <script src="src/ui/InventoryPanel.js"></script>
+    <script src="src/systems/EngineeringPanel.js"></script> <!-- F9 (Cheats/Info) -->
+    <script src="src/systems/PathDebug.js"></script> <!-- F9 (Cheats/Info) -->
+
+    <script src="src/ui/ArchitectPanel.js"></script>
+    <script src="src/ui/InspectorPanel.js"></script>
+    <script src="src/ui/OverseerPanel.js"></script>
+    <script src="src/ui/CampaignPanel.js"></script>
+    <script src="src/ui/LoreOverlay.js"></script>
+
+    <script src="src/ui/UIManager.js"></script>
+
+    <!-- Engine & Boot -->
+    <script src="src/core/GameEngine.js"></script>
+    <script src="src/Boot.js"></script>
+
+    <script>
+        window.onload = () => {
+            if (typeof PIXI === 'undefined') { alert("ERRO CRÍTICO: PixiJS Falhou."); return; }
+            console.log("Iniciando Necro v8.0...");
+            if (window.Boot) window.Boot.init().catch(e => console.error("Boot Error:", e));
+        };
+
+        // Patch de Segurança para Tamanhos
+ 
+    </script>
+
+    <!-- Context Menu (Click Direito) -->
+    <div id="context-menu" class="hidden ui-interactive"
+        style="position:fixed; z-index:9999; background:#0a0a0f; border:1px solid #00ffaa; padding:4px; min-width:120px;">
+    </div>
+</body>
+
+</html>
